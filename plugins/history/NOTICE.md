@@ -1,0 +1,2 @@
+Rust adaptation of [Equicord MessageLoggerEnhanced](https://github.com/Equicord/Equicord/tree/96c4bc842e6a35942754d246ed9f691896ceb21e/src/equicordplugins/messageLoggerEnhanced), including the cache, edit/delete handling and query filters.
+Original Vencord / Equicord sources © 2023–2024 Vendicated and contributors, GPL-3.0-or-later. This implementation uses an independent Rust data model and a different UI and storage backend. See LICENSE.

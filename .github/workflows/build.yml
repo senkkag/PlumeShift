@@ -6,12 +6,30 @@ on:
 permissions:
   contents: read
 jobs:
-  macos:
+  plugins:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: cargo test --locked --manifest-path plugins/history/Cargo.toml
+      - run: brew install binaryen
+      - run: ./plugins/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugins
+          path: build/plugins/*.wasm
+  macos:
+    needs: plugins
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugins
+          path: build/plugins
       - name: Check account rotation and shortcuts
         run: |
           rustc --test core/switch.rs -o "$RUNNER_TEMP/core-tests"
@@ -23,11 +41,16 @@ jobs:
           name: PlumeShift-macOS
           path: build/*.zip
   windows:
+    needs: plugins
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugins
+          path: build/plugins
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'

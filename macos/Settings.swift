@@ -2,7 +2,7 @@ import Cocoa
 import SwiftUI
 
 enum Feature: String, CaseIterable, Identifiable {
-  case switching, voice, pip, pinning, mirror, snapshot, badge
+  case switching, voice, pip, pinning, mirror, snapshot, profiles, badge
   var id: String { rawValue }
   var details: (String, String, String) {
     switch self {
@@ -12,6 +12,7 @@ enum Feature: String, CaseIterable, Identifiable {
     case .pinning: return ("pin", "プレイヤーを固定", "⌃⌥⌘ P で純正ポップアウトを最前面に固定")
     case .mirror: return ("rectangle.on.rectangle", "ウィンドウのミラー", "選んだウィンドウを映像専用の小窓で表示")
     case .snapshot: return ("viewfinder", "静止画の固定", "選択範囲のスクリーンショットを手元に残す")
+    case .profiles: return ("person.2", "追加プロフィール", "メニューバーで別の Phoenix ウィンドウを管理")
     case .badge: return ("sidebar.left", "Discord設定のボタン", "設定サイドバーのそばに PlumeShift を表示")
     }
   }
@@ -30,7 +31,7 @@ struct SettingsView: View {
         Image(systemName: "bird.fill").font(.title2).foregroundStyle(.mint)
         Text("PlumeShift").font(.system(size: 22, weight: .bold, design: .rounded))
         Spacer()
-        Text("v0.1.0").foregroundStyle(.secondary)
+        Text("v0.2.0").foregroundStyle(.secondary)
       }
       if !AXIsProcessTrusted() || tap == nil {
         Button("アクセシビリティと入力監視を許可してから再起動してください ↗") {
@@ -60,7 +61,7 @@ struct SettingsView: View {
                   revision += 1
                 })
             ).labelsHidden().toggleStyle(.switch).tint(.mint)
-          }.padding(.horizontal, 16).frame(height: 62)
+          }.padding(.horizontal, 16).frame(height: 56)
           if f != .badge { Divider().padding(.leading, 54) }
         }
       }.id(revision).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 14))
@@ -106,6 +107,9 @@ final class SettingsController: NSObject {
     Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.poll() }
   }
   private func poll() {
+    if importPreferences() {
+      window?.contentViewController = NSHostingController(rootView: SettingsView())
+    }
     guard Feature.badge.enabled, let pid = front(), AXIsProcessTrusted() else {
       badge.orderOut(nil)
       return

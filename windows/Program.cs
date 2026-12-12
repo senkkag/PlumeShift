@@ -16,11 +16,11 @@ using Forms = System.Windows.Forms;
 
 namespace PlumeShift;
 
-internal sealed class Program : Application
+internal sealed partial class Program : Application
 {
     readonly string config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PlumeShift", "plugins.json");
     readonly Dictionary<string, bool> flags = new();
-    readonly Window settings = new() { Title = "PlumeShift", Width = 500, Height = 510, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterScreen };
+    readonly Window settings = new() { Title = "PlumeShift", Width = 500, Height = 590, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterScreen };
     readonly Window badge = new() { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Topmost = true, ShowActivated = false, Width = 146, Height = 32 };
     readonly Forms.NotifyIcon tray = new() { Icon = System.Drawing.SystemIcons.Application, Text = "PlumeShift" };
     readonly HashSet<int> registered = new();
@@ -34,13 +34,14 @@ internal sealed class Program : Application
         ("voice", "通話に戻る", "Ctrl + Alt + Shift + Enter"),
         ("pip", "配信を引き継ぐ", "切替中に純正 PiP を他のウィンドウの上に表示"),
         ("player", "純正 PiP の表示切替", "Ctrl + Alt + Shift + P でフロート・固定"),
+        ("profiles", "追加プロフィール", "通知領域で別の Phoenix ウィンドウを管理"),
         ("badge", "Discord 設定のボタン", "設定サイドバーのそばに PlumeShift を表示")
     };
     static readonly int[] Keys = { 0x26, 0x28, 0x31, 0x32, 0x33, 0x34, 0x35, 0x0D, 0x50 };
     [STAThread]
     static int Main(string[] args)
     {
-        if (args.Contains("--selftest")) return Phoenix.Test() && Keys.Distinct().Count() == Keys.Length ? 0 : 1;
+        if (args.Contains("--selftest")) return TestInstall() && Phoenix.Test() && Keys.Distinct().Count() == Keys.Length ? 0 : 1;
         using var mutex = new Mutex(true, @"Local\PlumeShift.senkkag", out bool first);
         if (!first) return 0;
         var app = new Program { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -64,6 +65,7 @@ internal sealed class Program : Application
             row.Children.Add(new TextBlock { Text = title, Foreground = Brushes.White, FontSize = 15, FontWeight = FontWeights.SemiBold });
             row.Children.Add(new TextBlock { Text = help, Foreground = Brushes.LightGray, Margin = new Thickness(0, 3, 0, 0) });
             var toggle = new CheckBox { IsChecked = On(id), Content = row, Padding = new Thickness(10, 0, 0, 0), Margin = new Thickness(0, 6, 0, 10), VerticalContentAlignment = VerticalAlignment.Center };
+            toggles[id] = toggle;
             toggle.Click += (_, _) =>
             {
                 flags[id] = toggle.IsChecked == true;
@@ -84,12 +86,15 @@ internal sealed class Program : Application
         badge.Content = open;
         tray.ContextMenuStrip = new Forms.ContextMenuStrip();
         tray.ContextMenuStrip.Items.Add("設定・プラグイン", null, (_, _) => Open());
+        tray.ContextMenuStrip.Items.Add("Discord にパッチを適用…", null, (_,_) => Setup());
+        profiles.DropDownOpening += (_,_) => Populate();
+        tray.ContextMenuStrip.Items.Add(profiles);
         tray.ContextMenuStrip.Items.Add("終了", null, (_, _) => { quitting = true; Shutdown(); });
         tray.DoubleClick += (_, _) => Open();
         tray.Visible = true;
         timer.Tick += (_, _) => Tick();
         timer.Start();
-        Open();
+        if (!File.Exists(Path.Combine(Root, "installed"))) Setup();
     }
     protected override void OnExit(ExitEventArgs e)
     {
@@ -100,6 +105,8 @@ internal sealed class Program : Application
     }
     void Tick()
     {
+        try { Import(); } catch (Exception) { status.Text = "Sunbird の設定を読み込めませんでした。"; }
+        profiles.Available = On("profiles");
         var target = Phoenix.Foreground();
         foreach (var k in Keys)
         {

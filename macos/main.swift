@@ -17,7 +17,12 @@ func label(_ e: E) -> String { str(e, "Title") + " " + str(e, "Description") }
 @_silgen_name("hotkey") func hotkey(_ key: Int32, _ mods: UInt64) -> Int32
 let bundle = "com.hnc.DiscordCanary"
 func front() -> pid_t? {
-  guard let a = NSWorkspace.shared.frontmostApplication, a.bundleIdentifier == bundle else {
+  guard let a = NSWorkspace.shared.frontmostApplication,
+    [bundle, "com.discord.DesktopGpui"].contains(a.bundleIdentifier ?? "")
+      || (a.bundleIdentifier?.hasPrefix("com.hnc.Discord") == true
+        && (a.bundleURL?.lastPathComponent == "Sunbird.app"
+          || a.executableURL?.path.contains("/phoenix-") == true))
+  else {
     return nil
   }
   return a.processIdentifier
@@ -609,6 +614,7 @@ func receive(
   return Unmanaged.passUnretained(event)
 }
 final class Commands: NSObject {
+  @objc func setup() { Setup.prompt() }
   @objc func syncOrder() {
     guard let a = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first
     else { return }
@@ -630,11 +636,18 @@ let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLeng
 status.button?.title = "PlumeShift"
 let menu = NSMenu()
 let settings = SettingsController()
+let setup = menu.addItem(
+  withTitle: "Discord にパッチを適用…", action: #selector(Commands.setup), keyEquivalent: "")
+setup.target = commands
 let config = menu.addItem(
   withTitle: "設定・プラグイン…", action: #selector(SettingsController.show), keyEquivalent: ",")
 config.target = settings
 menu.addItem(.separator())
+let profileItem = menu.addItem(withTitle: "プロフィール", action: nil, keyEquivalent: "")
+profileItem.submenu = Profiles.shared.menu
+Profiles.shared.menu.delegate = Profiles.shared
 func refreshMenu() {
+  profileItem.isHidden = !Feature.profiles.enabled
   for item in menu.items {
     switch item.action {
     case #selector(Commands.pick): item.isHidden = !Feature.mirror.enabled
@@ -671,7 +684,16 @@ if let tap {
   status.button?.title = "PlumeShift ⚠"
   print("event tap unavailable")
 }
+if CommandLine.arguments.contains("--install-plugins") {
+  try Setup.install(Setup.home.appendingPathComponent("plugins"))
+  exit(0)
+}
 if CommandLine.arguments.contains("--selftest") {
+  let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  try Setup.install(dir)
+  try Setup.install(dir)
+  precondition(try! FileManager.default.contentsOfDirectory(atPath: dir.path).count == 2)
+  try FileManager.default.removeItem(at: dir)
   print("tap", tap != nil, "AX", AXIsProcessTrusted())
   let image = NSImage(size: NSSize(width: 160, height: 90))
   pin.show(image)
@@ -679,6 +701,11 @@ if CommandLine.arguments.contains("--selftest") {
   pin.panel.close()
   print("cleared", pin.view.image == nil)
   exit(0)
+}
+if UserDefaults.standard.string(forKey: "installedVersion") != "0.2.0"
+  && CommandLine.arguments.count == 1
+{
+  DispatchQueue.main.async { Setup.prompt() }
 }
 if CommandLine.arguments.contains("--settings") || !AXIsProcessTrusted() || tap == nil {
   settings.show()
