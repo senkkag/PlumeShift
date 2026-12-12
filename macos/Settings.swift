@@ -6,7 +6,7 @@ enum Feature: String, CaseIterable, Identifiable {
   var id: String { rawValue }
   var details: (String, String, String) {
     switch self {
-    case .switching: return ("arrow.up.arrow.down", "アカウント切替", "⌃⌥⌘ ↑ ↓ で前後へ移動、1〜5 で直接指定")
+    case .switching: return ("arrow.up.arrow.down", "アカウント切替", "⌃⇧⌥ ↑ ↓ で前後へ移動、⌃⌥⌘ 1〜5 で直接指定")
     case .voice: return ("headphones", "通話に戻る", "⌃⌥⌘ Return で通話中のアカウントへ")
     case .pip: return ("pip", "配信を引き継ぐ", "切替中だけ純正PiPを他のアプリの上にも表示")
     case .pinning: return ("pin", "プレイヤーを固定", "⌃⌥⌘ P で純正ポップアウトを最前面に固定")

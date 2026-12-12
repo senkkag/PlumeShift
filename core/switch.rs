@@ -19,7 +19,14 @@ pub unsafe extern "C" fn target(ids: *const u64, n: usize, active: usize, dir: i
 }
 #[no_mangle]
 pub extern "C" fn hotkey(key: i32, mods: u64) -> i32 {
-    if mods & 0x1e0000 != 0x1c0000 {
+    // Ignore unrelated flags such as Fn and numeric pad on arrow events.
+    const SHIFT: u64 = 1 << 17;
+    const CONTROL: u64 = 1 << 18;
+    const OPTION: u64 = 1 << 19;
+    const COMMAND: u64 = 1 << 20;
+    let mask = SHIFT | CONTROL | OPTION | COMMAND;
+    let required = CONTROL | OPTION | if matches!(key, 125 | 126) { SHIFT } else { COMMAND };
+    if mods & mask != required {
         return 0;
     }
     match key {
@@ -56,8 +63,16 @@ fn keys() {
         assert_eq!(hotkey(*k, 0x40000), 0);
     }
     assert_eq!(hotkey(22, 0x1c0000), 0);
-    assert_eq!(hotkey(125, 0x1c0000), 1);
-    assert_eq!(hotkey(126, 0x1c0000), -1);
+    for (key, direction) in [(125, 1), (126, -1)] {
+        for flags in 0..16 {
+            let expected = if flags == 7 { direction } else { 0 };
+            assert_eq!(hotkey(key, flags << 17), expected);
+            assert_eq!(hotkey(key, (flags << 17) | 0xa00000), expected);
+        }
+    }
+    for key in [18, 19, 20, 21, 23, 35, 36] {
+        assert_eq!(hotkey(key, 0xe0000), 0);
+    }
     for k in [125, 126, 35, 34, 1] {
         assert_eq!(hotkey(k, 0xa0000), 0);
     }

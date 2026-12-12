@@ -45,10 +45,10 @@ Discord を前面にして次の修飾キーと一緒に押します。Windows �
 
 | 操作 | macOS Canary | Windows プレビュー |
 |---|---|---|
-| 前後のアカウント | Control + Option + Command + ↑ / ↓ | Ctrl + Alt + Shift + ↑ / ↓ |
-| 番号指定 | 同じ修飾キー + 1〜5 | 同じ修飾キー + 1〜5 |
-| 通話中のアカウントに戻る | 同じ修飾キー + Return | 同じ修飾キー + Enter |
-| プレイヤー操作 | 同じ修飾キー + P で最前面に固定 | 同じ修飾キー + P で PiP 表示切替 |
+| 前後のアカウント | Control + Shift + Option + ↑ / ↓ | Ctrl + Alt + Shift + ↑ / ↓ |
+| 番号指定 | Control + Option + Command + 1〜5 | 同じ修飾キー + 1〜5 |
+| 通話中のアカウントに戻る | Control + Option + Command + Return | 同じ修飾キー + Enter |
+| プレイヤー操作 | Control + Option + Command + P で最前面に固定 | 同じ修飾キー + P で PiP 表示切替 |
 
 番号指定は Phoenix 純正のアカウント切替キーを利用します。上下移動は初回だけ管理画面を開いて順序を取得します。追加・削除・並べ替え後は「アカウント順を再取得」を選んでください。入力欄やダイアログにフォーカスがある場合は閉じてから試してください。
 
