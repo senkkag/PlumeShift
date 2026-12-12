@@ -38,7 +38,7 @@ jobs:
         run: |
           mkdir -p output
           cp sunbird/target/dev-fast/libphoenix.dylib output/
-          lipo -verify_arch arm64 output/libphoenix.dylib
+          lipo output/libphoenix.dylib -verify_arch arm64
           git rev-parse HEAD > output/plumeshift-revision
           git -C sunbird rev-parse HEAD > output/sunbird-revision
           cd output
