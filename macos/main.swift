@@ -633,15 +633,16 @@ final class Commands: NSObject {
 }
 let commands = Commands()
 let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-status.button?.title = "PlumeShift"
+status.button?.image = NSImage(systemSymbolName: "bird.fill", accessibilityDescription: "PlumeShift")
+status.button?.toolTip = "PlumeShift"
 let menu = NSMenu()
 let settings = SettingsController()
-let setup = menu.addItem(
-  withTitle: "Discord にパッチを適用…", action: #selector(Commands.setup), keyEquivalent: "")
-setup.target = commands
 let config = menu.addItem(
   withTitle: "設定・プラグイン…", action: #selector(SettingsController.show), keyEquivalent: ",")
 config.target = settings
+let setup = menu.addItem(
+  withTitle: "Discord にパッチを適用…", action: #selector(Commands.setup), keyEquivalent: "")
+setup.target = commands
 menu.addItem(.separator())
 let profileItem = menu.addItem(withTitle: "プロフィール", action: nil, keyEquivalent: "")
 profileItem.submenu = Profiles.shared.menu
@@ -681,7 +682,7 @@ if let tap {
   }
   CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, tap, 0), .commonModes)
 } else {
-  status.button?.title = "PlumeShift ⚠"
+  status.button?.title = "⚠"
   print("event tap unavailable")
 }
 if CommandLine.arguments.contains("--install-plugins") {
@@ -711,12 +712,12 @@ if CommandLine.arguments.contains("--settings") || !AXIsProcessTrusted() || tap 
   settings.show()
 }
 if CommandLine.arguments.contains("--ui-test") {
-  guard let pid = front() else { exit(1) }
-  print("sidebar", sidebar(pid) != nil)
-  settings.show()
+  precondition(status.menu === menu && menu.items.first === config)
+  menu.performActionForItem(at: 0)
   DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-    print("settings", NSApp.windows.contains { $0.title == "PlumeShift" && $0.isVisible })
-    exit(0)
+    let visible = NSApp.windows.contains { $0.title == "PlumeShift" && $0.isVisible }
+    print("menu", config.title, "settings", visible)
+    exit(visible ? 0 : 1)
   }
 }
 application.run()

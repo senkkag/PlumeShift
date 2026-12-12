@@ -20,22 +20,20 @@ internal sealed partial class Program : Application
 {
     readonly string config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PlumeShift", "plugins.json");
     readonly Dictionary<string, bool> flags = new();
-    readonly Window settings = new() { Title = "PlumeShift", Width = 500, Height = 590, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterScreen };
-    readonly Window badge = new() { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Topmost = true, ShowActivated = false, Width = 146, Height = 32 };
+    readonly Window settings = new() { Title = "PlumeShift", Width = 500, Height = 525, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterScreen };
     readonly Forms.NotifyIcon tray = new() { Icon = System.Drawing.SystemIcons.Application, Text = "PlumeShift" };
     readonly HashSet<int> registered = new();
     readonly Phoenix client = new();
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Aquamarine };
     IntPtr handle;
-    bool running, scanning, quitting;
+    bool running, quitting;
     static readonly (string Id, string Title, string Help)[] Features = {
         ("switch", "アカウント切替", "Ctrl + Alt + Shift + ↑ ↓ または 1〜5"),
         ("voice", "通話に戻る", "Ctrl + Alt + Shift + Enter"),
         ("pip", "配信を引き継ぐ", "切替中に純正 PiP を他のウィンドウの上に表示"),
         ("player", "純正 PiP の表示切替", "Ctrl + Alt + Shift + P でフロート・固定"),
         ("profiles", "追加プロフィール", "通知領域で別の Phoenix ウィンドウを管理"),
-        ("badge", "Discord 設定のボタン", "設定サイドバーのそばに PlumeShift を表示")
     };
     static readonly int[] Keys = { 0x26, 0x28, 0x31, 0x32, 0x33, 0x34, 0x35, 0x0D, 0x50 };
     [STAThread]
@@ -81,9 +79,6 @@ internal sealed partial class Program : Application
         settings.Closing += (_, e) => { if (!quitting) { e.Cancel = true; settings.Hide(); } };
         handle = new WindowInteropHelper(settings).EnsureHandle();
         HwndSource.FromHwnd(handle).AddHook(Receive);
-        var open = new Button { Content = "PlumeShift   ·   設定", Background = Brushes.Aquamarine };
-        open.Click += (_, _) => Open();
-        badge.Content = open;
         tray.ContextMenuStrip = new Forms.ContextMenuStrip();
         tray.ContextMenuStrip.Items.Add("設定・プラグイン", null, (_, _) => Open());
         tray.ContextMenuStrip.Items.Add("Discord にパッチを適用…", null, (_,_) => Setup());
@@ -118,24 +113,6 @@ internal sealed partial class Program : Application
                 else status.Text = "競合するショートカットがあります。";
             }
         }
-        if (target == 0 || !On("badge")) { badge.Hide(); return; }
-        if (!scanning) _ = Locate(target);
-    }
-    async Task Locate(IntPtr target)
-    {
-        scanning = true;
-        try
-        {
-            var frame = await Task.Run(() => Phoenix.Sidebar(target));
-            if (frame.IsEmpty || !On("badge") || target != Phoenix.Foreground()) { badge.Hide(); return; }
-            var transform = HwndSource.FromHwnd(handle).CompositionTarget.TransformFromDevice;
-            var p = transform.Transform(frame.TopLeft);
-            badge.Left = p.X;
-            badge.Top = Math.Max(0, p.Y - badge.Height - 4);
-            badge.Show();
-        }
-        catch (Exception) { badge.Hide(); }
-        finally { scanning = false; }
     }
     IntPtr Receive(IntPtr hwnd, int message, IntPtr w, IntPtr l, ref bool handled)
     {

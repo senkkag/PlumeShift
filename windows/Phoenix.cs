@@ -107,17 +107,6 @@ internal sealed class Phoenix
         }
         return false;
     }
-    public static Rect Sidebar(IntPtr h)
-    {
-        var root = E.FromHandle(h);
-        if (Find(root, ControlType.Button, "Close", "閉じる") == null) return Rect.Empty;
-        var link = Find(root, ControlType.Hyperlink, "Phoenix") ?? Find(root, ControlType.ListItem, "Phoenix");
-        if (link == null || link.Current.IsOffscreen) return Rect.Empty;
-        var search = Find(root, ControlType.Edit, "検索", "Search", "Search settings", "設定を検索");
-        if (search == null || Math.Abs(link.Current.BoundingRectangle.Left - search.Current.BoundingRectangle.Left) > 90) return Rect.Empty;
-        var pane = TreeWalker.ControlViewWalker.GetParent(search);
-        return pane.Current.BoundingRectangle;
-    }
     public bool Handle(IntPtr h, int key, bool pip)
     {
         GetWindowThreadProcessId(h, out var pid);

@@ -1,0 +1,109 @@
+--- a/crates/runtime-desktop/src/gpui.rs
++++ b/crates/runtime-desktop/src/gpui.rs
+@@ -384,6 +384,7 @@
+
+ #[derive(Clone, Copy, PartialEq, Eq)]
+ pub enum Tab {
++   PlumeShift,
+    Plugins,
+    Themes,
+    Catalog,
+@@ -392,18 +393,20 @@
+ }
+
+ impl Tab {
+-   pub(crate) const ALL: [Self; 5] = [
++   pub(crate) const ALL: [Self; 6] = [
+       Self::General,
+       Self::Plugins,
+       Self::Themes,
+       Self::Catalog,
+       Self::Updater,
++      Self::PlumeShift,
+    ];
+
+    pub(crate) const fn title(self) -> &'static str {
+       match self {
+          Self::General => "Sunbird",
+          Self::Plugins => "Plugins",
++         Self::PlumeShift => "PlumeShift",
+          Self::Themes => "Themes",
+          Self::Catalog => "Plugin Catalog",
+          Self::Updater => "Updater",
+@@ -424,6 +427,7 @@
+       match self {
+          Self::General => "sunbird-settings",
+          Self::Plugins => "sunbird-plugins",
++         Self::PlumeShift => "plumeshift-settings",
+          Self::Themes => "sunbird-themes",
+          Self::Catalog => "sunbird-catalog",
+          Self::Updater => "sunbird-updater",
+--- a/crates/runtime-desktop/src/settings.rs
++++ b/crates/runtime-desktop/src/settings.rs
+@@ -239,8 +239,8 @@
+    after:     usize,
+    kind:      usize,
+    separator: u32,
+-   icons:     [u16; 5],
+-   clicks:    [RcFnVtbl; 5],
++   icons:     [u16; 6],
++   clicks:    [RcFnVtbl; 6],
+ }
+
+ pub fn has_sidebar_pages() -> bool {
+@@ -444,13 +444,15 @@
+       page_clicked::<2> as *const c_void,
+       page_clicked::<3> as *const c_void,
+       page_clicked::<4> as *const c_void,
++      page_clicked::<5> as *const c_void,
+    ];
++   let [general, plugins, themes, catalog, updater] = group.icons;
+    Some(Group {
+       heading,
+       after: group.after,
+       kind: group.kind,
+       separator: group.separator,
+-      icons: group.icons,
++      icons: [general, plugins, themes, catalog, updater, plugins],
+       clicks: callbacks.map(|callback| RcFnVtbl::sized(callback, size, align)),
+    })
+ }
+--- a/crates/runtime-desktop/src/gpui/page.rs
++++ b/crates/runtime-desktop/src/gpui/page.rs
+@@ -55,13 +55,16 @@
+       s.length(s.at.max_size[0], gpui_px(chrome::CONTENT_WIDTH));
+    });
+
+-   column = b.push_div(column, hero(b, all));
++   if ui.tab != Tab::PlumeShift {
++      column = b.push_div(column, hero(b, all));
++   }
+    if !crate::settings::has_sidebar_pages() {
+       column = b.push_div(column, tabs(b, ui));
+       column = b.push_div(column, b.divider());
+    }
+
+    column = match ui.tab {
++      Tab::PlumeShift => plugins::plumeshift(b, column, all),
+       Tab::Plugins => {
+          let search = crate::modal::search_field(app, window);
+          plugins::render_tab(b, column, all, ui, search)
+--- a/crates/runtime-desktop/src/gpui/plugins.rs
++++ b/crates/runtime-desktop/src/gpui/plugins.rs
+@@ -33,6 +33,16 @@
+                         fill-rule=\"evenodd\" d=\"M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2Z M12 \
+                         3.8 A8.2 8.2 0 1 1 12 20.2 A8.2 8.2 0 1 1 12 3.8Z M10.9 10.5 H13.1 V17 \
+                         H10.9Z M12 6.4 A1.35 1.35 0 1 0 12 9.1 A1.35 1.35 0 1 0 12 6.4Z\"/></svg>";
++
++/// The dedicated page ignores the search and filters on the Plugins tab.
++pub(super) fn plumeshift(b: &Builder, root: RawDiv, all: &[PluginInfo]) -> RawDiv {
++   let cards = ["plumeshift", "plumeshift-logger"]
++      .into_iter()
++      .filter_map(|name| all.iter().find(|plugin| plugin.name == name))
++      .map(|plugin| card(b, plugin))
++      .collect();
++   b.push_div(root, grid(b, "PlumeShift", cards, "PlumeShift からパッチを適用してください。"))
++}
+
+ /// The filters, the install buttons and the bulk controls, then the plugin
+ /// grid.

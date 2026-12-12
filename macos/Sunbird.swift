@@ -3,7 +3,7 @@ import Foundation
 struct PreferencesEnvelope: Decodable {
   struct Preferences: Decodable {
     let revision: Int
-    let switching, voice, pip, pinning, profiles, mirror, snapshot, badge: Bool
+    let switching, voice, pip, pinning, profiles, mirror, snapshot: Bool
   }
   let preferences: Preferences
 }
@@ -32,7 +32,6 @@ func importPreferences() -> Bool {
   Feature.profiles.set(p.profiles)
   Feature.mirror.set(p.mirror)
   Feature.snapshot.set(p.snapshot)
-  Feature.badge.set(p.badge)
   defaults.set(p.revision, forKey: "sunbirdRevision")
   return true
 }

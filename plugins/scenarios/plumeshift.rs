@@ -10,7 +10,7 @@ scenario!(switches_are_registered, |app| {
                 let p = &v["preferences"];
                 if p["profiles"] == false
                     && p["switching"] == true
-                    && p["badge"] == false
+                    && p.get("badge").is_none()
                     && p["revision"].is_u64()
                 {
                     return;

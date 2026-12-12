@@ -5,7 +5,7 @@ use sunbird::plugin::{
     ui::toast,
 };
 struct PlumeShift;
-const FEATURES: [(&str, &str); 8] = [
+const FEATURES: [(&str, &str); 7] = [
     ("switching", "アカウント切替"),
     ("voice", "通話に戻る"),
     ("pip", "配信を引き継ぐ"),
@@ -13,9 +13,8 @@ const FEATURES: [(&str, &str); 8] = [
     ("profiles", "追加プロフィール"),
     ("mirror", "ウィンドウのミラー（Mac）"),
     ("snapshot", "静止画の固定（Mac）"),
-    ("badge", "設定の補助ボタン"),
 ];
-#[sunbird_sdk::plugin(platform:"desktop", grants:[],description:"PlumeShift のデスクトップ機能を設定",version:"0.2.0",author:"senkkag",)]
+#[sunbird_sdk::plugin(platform:"desktop", grants:[],description:"PlumeShift のデスクトップ機能を設定",version:"0.2.1",author:"senkkag",)]
 impl Plugin for PlumeShift {
     async fn init() -> Result<(), String> {
         let specs: Vec<_> = FEATURES
@@ -25,7 +24,7 @@ impl Plugin for PlumeShift {
                 title: title.into(),
                 description: None,
                 kind: Kind::Switch(SwitchSpec {
-                    default: key != "badge",
+                    default: true,
                     holds: None,
                 }),
             })
