@@ -1,0 +1,51 @@
+name: PlumeShift sidebar for macOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sidebar.yml'
+      - 'plugins/sidebar/menu.patch'
+permissions:
+  contents: read
+jobs:
+  sidebar:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: sunbird-tools/sunbird
+          ref: f5d3c13b336d0e002cf5079dc3b22d51c22dd738
+          path: sunbird
+          persist-credentials: false
+      - name: Apply the PlumeShift settings page
+        working-directory: sunbird
+        run: |
+          test "$(uname -m)" = arm64
+          git apply --check ../plugins/sidebar/menu.patch
+          git apply ../plugins/sidebar/menu.patch
+      - name: Build Sunbird for Apple Silicon
+        working-directory: sunbird
+        env:
+          CARGO_PROFILE_DEV_FAST_STRIP: symbols
+          MACOSX_DEPLOYMENT_TARGET: '14.0'
+        run: cargo build --locked --profile dev-fast -p phoenix-loader
+      - name: Check architecture and record provenance
+        run: |
+          mkdir -p output
+          cp sunbird/target/dev-fast/libphoenix.dylib output/
+          lipo -verify_arch arm64 output/libphoenix.dylib
+          git rev-parse HEAD > output/plumeshift-revision
+          git -C sunbird rev-parse HEAD > output/sunbird-revision
+          cd output
+          shasum -a 256 libphoenix.dylib > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PlumeShift-sidebar-macOS-arm64
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
